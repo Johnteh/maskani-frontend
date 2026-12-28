@@ -46,6 +46,14 @@ export function fieldErrors(error) {
   )
 }
 
+// Thrown when the session cannot be renewed: there is no refresh token, or the backend rejected it.
+class SessionExpiredError extends Error {}
+
+function expireSession() {
+  tokens.clear()
+  window.dispatchEvent(new Event('auth:expired'))
+}
+
 let refreshing = null
 
 // Several requests can fail at once; they all wait for one refresh instead of each starting their own.
@@ -53,13 +61,13 @@ function refreshAccessToken() {
   if (!refreshing) {
     refreshing = (async () => {
       const current = tokens.get()
-      if (!current?.refresh) throw new Error('No refresh token')
+      if (!current?.refresh) throw new SessionExpiredError('No refresh token')
       const response = await fetch('/api/v1/auth/token/refresh/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh: current.refresh }),
       })
-      if (!response.ok) throw new Error('Refresh failed')
+      if (!response.ok) throw new SessionExpiredError('Refresh failed')
       const data = await response.json()
       // the backend rotates refresh tokens, so keep the new one when it sends one
       tokens.set({ access: data.access, refresh: data.refresh ?? current.refresh })
@@ -89,14 +97,16 @@ function send(path, { method, body, auth }) {
 export async function request(path, { method = 'GET', body, auth = true } = {}) {
   let response = await send(path, { method, body, auth })
 
-  if (response.status === 401 && auth && tokens.get()?.refresh) {
+  if (response.status === 401 && auth) {
     try {
       await refreshAccessToken()
       response = await send(path, { method, body, auth })
-    } catch {
-      tokens.clear()
-      window.dispatchEvent(new Event('auth:expired'))
+    } catch (error) {
+      // a network failure says nothing about the session, so it is not treated as signed out
+      if (!(error instanceof SessionExpiredError)) throw error
     }
+    // still 401: no refresh token, a rejected one, or an account that no longer works
+    if (response.status === 401) expireSession()
   }
 
   const data = response.status === 204 ? null : await response.json().catch(() => null)
