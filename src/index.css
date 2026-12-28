@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+/* Brand tokens, taken from the old Maskani site. Use them as bg-page, text-brand, bg-action, ... */
+@theme {
+  --color-brand: #b91c1c; /* red wordmark (red-700) */
+  --color-brand-light: #f87171; /* wordmark hover (red-400) */
+  --color-action: #2563eb; /* buttons and links (blue-600) */
+  --color-action-dark: #1d4ed8; /* hover (blue-700) */
+  --color-page: #f0fdf4; /* pale green page background (green-50) */
+}
+
+body {
+  @apply bg-page text-gray-900;
+}
