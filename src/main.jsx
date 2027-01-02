@@ -5,13 +5,16 @@ import { ToastContainer } from 'react-toastify'
 import './index.css'
 import App from './App.jsx'
 import AuthProvider from './context/AuthProvider.jsx'
+import OrganisationProvider from './context/OrganisationProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
-        <ToastContainer position="bottom-center" autoClose={5000} theme="dark" />
+        <OrganisationProvider>
+          <App />
+          <ToastContainer position="bottom-center" autoClose={5000} theme="dark" />
+        </OrganisationProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
